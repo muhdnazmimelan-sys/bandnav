@@ -117,7 +117,7 @@ struct MapScreen: View {
             }
         }
         .padding(12)
-        .padding(.top, 48)   // leaves room for the compass
+        .padding(.top, 58)   // leaves room for the compass
     }
 
     private func mapButton(_ icon: String, _ label: String, on: Bool, action: @escaping () -> Void) -> some View {

@@ -163,6 +163,7 @@ final class FittingMapView: MKMapView {
         super.layoutSubviews()
         guard let rect = pending, bounds.width > 0, bounds.height > 0 else { return }
         pending = nil
-        setVisibleMapRect(rect, edgePadding: UIEdgeInsets(top: 50, left: 40, bottom: 50, right: 40), animated: false)
+        // Wider on the right, so the map buttons never cover the destination pin.
+        setVisibleMapRect(rect, edgePadding: UIEdgeInsets(top: 60, left: 40, bottom: 50, right: 90), animated: false)
     }
 }
