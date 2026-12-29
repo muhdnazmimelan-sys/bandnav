@@ -4,7 +4,7 @@ App iPhone yang menghantar arahan selekoh ke Xiaomi Smart Band 9 Active.
 
 Tampal pautan Google Maps, tekan **Mula**, dan ikut peta langsung pada iPhone atau kunci telefon. Band bergetar dan memaparkan contohnya `KIRI 200 m` / `Jalan Abdullah`.
 
-**Status:** app berjaya dibina dan ujian enjin navigasi lulus di GitHub. App belum diuji pada iPhone atau semasa perjalanan sebenar.
+**Status:** peta langsung dan arahan selekoh lulus ujian dalam simulator iPhone, termasuk laluan di Semenanjung, Sabah dan Sarawak. App belum diuji pada iPhone sebenar atau semasa perjalanan sebenar.
 
 ## Cara ia berfungsi
 
