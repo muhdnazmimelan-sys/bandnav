@@ -5,13 +5,19 @@ on:
 permissions:
   contents: read
 jobs:
+  # NavCore has no iOS code, so it is tested on Linux without waiting for a Mac.
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Test navigation engine
+        run: swift test --package-path NavCore
   build:
     runs-on: macos-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
-      - name: Test navigation engine
-        run: swift test --package-path NavCore
       - name: Generate Xcode project
         run: |
           brew install xcodegen
