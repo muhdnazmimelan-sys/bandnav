@@ -1,0 +1,36 @@
+name: BandNav
+options:
+  bundleIdPrefix: my.bandnav
+  deploymentTarget:
+    iOS: "16.0"
+packages:
+  NavCore:
+    path: NavCore
+targets:
+  BandNav:
+    type: application
+    platform: iOS
+    scheme: {}
+    sources: [App]
+    dependencies:
+      - package: NavCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: my.bandnav.app
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1"
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: BandNav
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UIBackgroundModes: [location]
+        NSLocationWhenInUseUsageDescription: Lokasi digunakan untuk memberi arahan selekoh semasa navigasi.
+        CFBundleURLTypes:
+          - CFBundleURLName: my.bandnav.app
+            CFBundleURLSchemes: [bandnav]

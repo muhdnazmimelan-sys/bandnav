@@ -1,0 +1,33 @@
+name: Build IPA
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - name: Test navigation engine
+        run: swift test --package-path NavCore
+      - name: Generate Xcode project
+        run: |
+          brew install xcodegen
+          xcodegen generate
+      - name: Build without signing
+        run: |
+          xcodebuild -project BandNav.xcodeproj -scheme BandNav -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+      - name: Package IPA
+        run: |
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/BandNav.app Payload/
+          zip -qry BandNav.ipa Payload
+      - uses: actions/upload-artifact@v7
+        with:
+          name: BandNav-ipa
+          path: BandNav.ipa
+          if-no-files-found: error
