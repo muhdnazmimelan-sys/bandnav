@@ -1,5 +1,6 @@
 #!/bin/bash
 # Runs the app in an iPhone simulator: plans a real route in Muar, then "drives" along it.
+# Also plans trips across Malaysia, including Sabah and Sarawak.
 # Fails if no route is found or if the app crashes. Leaves screenshots in shots/.
 set -euo pipefail
 APP="$1"
@@ -48,3 +49,9 @@ sleep 20
 alive driving
 xcrun simctl io "$SIM" screenshot shots/3-driving.png
 echo "::notice title=Drive::$(python3 -c "import sys; print(open(sys.argv[1]).read().replace('\n','%0A'))" "$DOCS/drive.txt")"
+
+SIMCTL_CHILD_BANDNAV_MALAYSIA=1 xcrun simctl launch --terminate-running-process "$SIM" "$ID"
+for _ in $(seq 60); do [ -f "$DOCS/malaysia.txt" ] && break; sleep 1; done
+[ -f "$DOCS/malaysia.txt" ] || { echo "::error::Malaysia trips did not finish"; exit 1; }
+echo "::notice title=Malaysia::$(python3 -c "import sys; print(open(sys.argv[1]).read().replace('%','%25').replace('\n','%0A'))" "$DOCS/malaysia.txt")"
+if grep -q '^FAILED' "$DOCS/malaysia.txt"; then echo "::error::A Malaysia trip failed"; exit 1; fi
