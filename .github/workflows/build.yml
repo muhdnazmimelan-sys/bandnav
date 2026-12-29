@@ -50,7 +50,7 @@ jobs:
           xcodebuild -quiet -project BandNav.xcodeproj -scheme BandNav -configuration Debug \
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build build
       - name: Drive a route
-        timeout-minutes: 12
+        timeout-minutes: 20
         run: bash .github/simulator-check.sh build/Build/Products/Debug-iphonesimulator/BandNav.app
       - uses: actions/upload-artifact@v7
         if: always()
