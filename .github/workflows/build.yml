@@ -37,3 +37,23 @@ jobs:
           name: BandNav-ipa
           path: BandNav.ipa
           if-no-files-found: error
+  # Separate from the IPA build, so a slow simulator never holds it up.
+  simulator:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build for the simulator
+        run: |
+          brew install xcodegen
+          xcodegen generate
+          xcodebuild -quiet -project BandNav.xcodeproj -scheme BandNav -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build build
+      - name: Drive a route
+        timeout-minutes: 12
+        run: bash .github/simulator-check.sh build/Build/Products/Debug-iphonesimulator/BandNav.app
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: screenshots
+          path: shots

@@ -8,9 +8,18 @@ struct NavError: LocalizedError {
 }
 
 struct Plan {
+    let id = UUID()
     let route: Route
     let name: String
-    let source: String
+    let source: Source
+
+    enum Source: String {
+        case google = "Google Maps"
+        case apple = "Apple Maps"
+    }
+
+    /// Google's terms don't allow its routes on another company's map, and our map is Apple's.
+    var canShowMap: Bool { source == .apple }
 }
 
 enum Destinations {
@@ -100,7 +109,7 @@ enum Router {
         guard let route = Route(rawSteps: raw, duration: seconds) else {
             throw NavError("Google tidak menjumpai laluan ke situ.")
         }
-        return Plan(route: route, name: to.name, source: "Google Maps")
+        return Plan(route: route, name: to.name, source: .google)
     }
 
     // MARK: Apple (no key needed)
@@ -134,7 +143,7 @@ enum Router {
         guard let route = Route(rawSteps: RawStep.aligned(raw), duration: r.expectedTravelTime) else {
             throw NavError("Tiada laluan dijumpai ke situ.")
         }
-        return Plan(route: route, name: name, source: "Apple Maps")
+        return Plan(route: route, name: name, source: .apple)
     }
 
     private static func coords(_ line: MKPolyline) -> [Coord] {

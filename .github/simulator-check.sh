@@ -1,0 +1,50 @@
+#!/bin/bash
+# Runs the app in an iPhone simulator: plans a real route in Muar, then "drives" along it.
+# Fails if no route is found or if the app crashes. Leaves screenshots in shots/.
+set -euo pipefail
+APP="$1"
+ID=my.bandnav.app
+FROM="2.0442,102.5689"
+TO="2.0640,102.5830"
+mkdir -p shots
+
+SIM=$(xcrun simctl list devices available -j | python3 -c "
+import json, sys
+d = json.load(sys.stdin)['devices']
+print(next(x['udid'] for r in sorted(d, reverse=True) if 'iOS' in r for x in d[r] if x['name'].startswith('iPhone')))")
+xcrun simctl boot "$SIM"
+xcrun simctl bootstatus "$SIM" -b > /dev/null
+xcrun simctl install "$SIM" "$APP"
+xcrun simctl privacy "$SIM" grant location "$ID"
+xcrun simctl location "$SIM" set "$FROM"
+DOCS="$(xcrun simctl get_app_container "$SIM" "$ID" data)/Documents"
+
+launch() { SIMCTL_CHILD_BANDNAV_DEMO="$TO" SIMCTL_CHILD_BANDNAV_START="$1" \
+  xcrun simctl launch --terminate-running-process "$SIM" "$ID"; }
+alive() { xcrun simctl spawn "$SIM" launchctl list | grep -q "$ID" || { echo "::error::App crashed: $1"; exit 1; }; }
+wait_route() {
+  for _ in $(seq 45); do [ -f "$DOCS/route.txt" ] && return; sleep 1; done
+  xcrun simctl io "$SIM" screenshot shots/no-route.png
+  echo "::error::No route after 45 s"; exit 1
+}
+
+launch 0
+wait_route
+echo "::notice title=Route::$(python3 -c "import sys; print(open(sys.argv[1]).read().replace('%','%25').replace('\n','%0A'))" "$DOCS/route.txt")"
+if grep -q '^FAILED' "$DOCS/route.txt"; then echo "::error::Routing failed"; exit 1; fi
+sleep 12
+alive preview
+xcrun simctl io "$SIM" screenshot shots/1-preview.png
+
+cp "$DOCS/path.txt" path.txt
+rm "$DOCS/route.txt"
+launch 1
+wait_route
+head -300 path.txt | xcrun simctl location "$SIM" start --speed=14 --interval=1 -
+sleep 20
+alive driving
+xcrun simctl io "$SIM" screenshot shots/2-driving.png
+sleep 20
+alive driving
+xcrun simctl io "$SIM" screenshot shots/3-driving.png
+echo "::notice title=Drive::$(python3 -c "import sys; print(open(sys.argv[1]).read().replace('\n','%0A'))" "$DOCS/drive.txt")"

@@ -15,11 +15,12 @@ final class NavSession: NSObject, ObservableObject {
     @Published private(set) var phase = Phase.idle
     @Published private(set) var progress: NavProgress?
     @Published private(set) var lastMessage: BandMessage?
+    @Published private(set) var fix: CLLocation?
+    @Published private(set) var rerouting = false
     @Published var error: String?
 
     private let location = CLLocationManager()
     private let notifier = Notifier()
-    private var fix: CLLocation?
     private var engine: NavEngine?
     private var work: Task<Void, Never>?
     private var reroute: Task<Void, Never>?
@@ -70,6 +71,7 @@ final class NavSession: NSObject, ObservableObject {
         work?.cancel()
         reroute?.cancel()
         reroute = nil
+        rerouting = false
         engine = nil
         progress = nil
         lastMessage = nil
@@ -89,6 +91,35 @@ final class NavSession: NSObject, ObservableObject {
             notifier.send(.make(for: .announce(step: step, distance: 200), arrows: Prefs.arrows), after: 5)
         }
     }
+
+    #if DEBUG
+    /// Used by the simulator check on GitHub: a real Apple route and simulated GPS, without the
+    /// notification prompt that nobody is there to answer. Not part of the installed app.
+    func demo(to: Coord, start go: Bool) {
+        Task {
+            var report: String
+            let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+            do {
+                let plan = try await Router.plan(from: try await currentPosition(), to: .point(to, name: "Demo"), mode: .car)
+                report = plan.route.steps.map { "\(Int($0.at)) m | \($0.maneuver) | \($0.instruction)" }
+                    .joined(separator: "\n")
+                try plan.route.path.map { "\($0.lat),\($0.lng)" }.joined(separator: "\n")
+                    .write(to: dir.appendingPathComponent("path.txt"), atomically: true, encoding: .utf8)
+                phase = .ready(plan)
+                if go { start() }
+            } catch { report = "FAILED: \(error)" }
+            try? report.write(to: dir.appendingPathComponent("route.txt"), atomically: true, encoding: .utf8)
+            // Log what the band would have been sent.
+            var log: [String] = []
+            for await m in $lastMessage.values {
+                guard let m else { continue }
+                log.append("\(m.title) | \(m.body)")
+                try? log.joined(separator: "\n")
+                    .write(to: dir.appendingPathComponent("drive.txt"), atomically: true, encoding: .utf8)
+            }
+        }
+    }
+    #endif
 
     // MARK: Location
 
@@ -130,8 +161,14 @@ final class NavSession: NSObject, ObservableObject {
     /// Keeps trying until it works, because a dead spot with no data is common on the road.
     private func startReroute(_ old: Plan) {
         guard reroute == nil, let end = old.route.path.last else { return }
+        rerouting = true
         reroute = Task {
-            defer { if !Task.isCancelled { reroute = nil } }
+            defer {
+                if !Task.isCancelled {
+                    reroute = nil
+                    rerouting = false
+                }
+            }
             while !Task.isCancelled {
                 if let fix {
                     let here = Coord(fix.coordinate.latitude, fix.coordinate.longitude)
@@ -139,6 +176,7 @@ final class NavSession: NSObject, ObservableObject {
                     if Task.isCancelled { return }
                     if let new {
                         engine = NavEngine(route: new.route, warnings: Prefs.mode.warnings)
+                        progress = engine?.progress
                         phase = .navigating(new)
                         return
                     }

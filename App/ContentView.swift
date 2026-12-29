@@ -9,6 +9,19 @@ struct ContentView: View {
     @State private var showSettings = false
 
     var body: some View {
+        // One branch for both phases, so the map isn't rebuilt when Start is pressed.
+        if let m = mapped { MapScreen(plan: m.plan, navigating: m.navigating) } else { form }
+    }
+
+    private var mapped: (plan: Plan, navigating: Bool)? {
+        switch session.phase {
+        case let .ready(plan) where plan.canShowMap: return (plan, false)
+        case let .navigating(plan) where plan.canShowMap: return (plan, true)
+        default: return nil
+        }
+    }
+
+    private var form: some View {
         NavigationStack {
             Form {
                 switch session.phase {
@@ -68,9 +81,11 @@ struct ContentView: View {
         Section {
             Text(plan.name).font(.headline)
             LabeledContent("Jarak", value: BandMessage.distance(plan.route.length))
-            LabeledContent("Masa", value: minutes(plan.route.duration))
-            LabeledContent("Laluan daripada", value: plan.source)
-        } footer: { Text("Pastikan destinasi betul sebelum bergerak.") }
+            LabeledContent("Masa", value: Self.minutes(plan.route.duration))
+            LabeledContent("Laluan daripada", value: plan.source.rawValue)
+        } footer: {
+            Text("Pastikan destinasi betul sebelum bergerak. Laluan Google tidak boleh dilukis pada peta Apple, jadi peta tidak dipaparkan.")
+        }
         Section {
             Button("Mula") { session.start() }.bold()
             Button("Batal", role: .cancel) { session.stop() }
@@ -85,9 +100,9 @@ struct ContentView: View {
                         .font(.system(size: 48, weight: .bold)).monospacedDigit()
                     Text(p.next.instruction).font(.title3)
                 }
-                LabeledContent("Baki", value: "\(BandMessage.distance(p.remaining)) · \(minutes(p.remainingTime))")
+                LabeledContent("Baki", value: "\(BandMessage.distance(p.remaining)) · \(Self.minutes(p.remainingTime))")
                 LabeledContent("Ke", value: plan.name)
-                LabeledContent("Laluan daripada", value: plan.source)
+                LabeledContent("Laluan daripada", value: plan.source.rawValue)
             }
         }
         if let m = session.lastMessage {
@@ -99,7 +114,7 @@ struct ContentView: View {
         Section { Button("Tamat", role: .destructive) { session.stop() } }
     }
 
-    private func minutes(_ seconds: Double) -> String {
+    static func minutes(_ seconds: Double) -> String {
         let m = max(1, Int((seconds / 60).rounded()))
         return m < 60 ? "\(m) min" : "\(m / 60) jam \(m % 60) min"
     }
@@ -122,7 +137,7 @@ struct SettingsView: View {
                     LabeledContent("Bundle ID", value: Bundle.main.bundleIdentifier ?? "-")
                         .textSelection(.enabled)
                 } header: { Text("Laluan Google (pilihan)") } footer: {
-                    Text("Kosong: laluan dikira oleh Apple Maps, percuma. Diisi: laluan dikira oleh Google. Google mungkin mengenakan caj, jadi hadkan kunci kepada Bundle ID ini dan tetapkan had kuota.")
+                    Text("Kosong: laluan Apple Maps, percuma, dengan peta langsung. Diisi: laluan Google, tanpa peta. Google mungkin mengenakan caj, jadi hadkan kunci kepada Bundle ID ini dan tetapkan had kuota.")
                 }
             }
             .navigationTitle("Tetapan")
